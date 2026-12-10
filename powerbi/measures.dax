@@ -1,0 +1,50 @@
+// Semantic model measures (display folder in brackets).
+// Model: Sales and Returns facts; Calendar, Product, Customer, Channel dimensions.
+// Relationships (all many-to-one, single direction):
+//   Sales[date_key]     -> Calendar[date_key]     Returns[date_key]     -> Calendar[date_key]
+//   Sales[product_key]  -> Product[product_key]   Returns[product_key]  -> Product[product_key]
+//   Sales[customer_key] -> Customer[customer_key] Returns[customer_key] -> Customer[customer_key]
+//   Sales[channel_key]  -> Channel[channel_key]   Returns[channel_key]  -> Channel[channel_key]
+
+// [Sales]
+Revenue = SUM ( Sales[net_revenue] )
+Gross Sales = SUM ( Sales[gross_amount] )
+Discounts = SUM ( Sales[discount_amount] )
+Discount % = DIVIDE ( [Discounts], [Gross Sales] )
+Orders = DISTINCTCOUNT ( Sales[order_id] )
+Units = SUM ( Sales[qty] )
+Avg Order Value = DIVIDE ( [Revenue], [Orders] )
+Customers = DISTINCTCOUNT ( Sales[customer_key] )
+
+// [Profit]
+COGS = SUM ( Sales[cogs] )
+Gross Margin = SUM ( Sales[gross_margin] )
+Gross Margin % = DIVIDE ( [Gross Margin], [Revenue] )
+
+// [Returns]
+Refunds = SUM ( Returns[refund_amount] )
+Return Rate % = DIVIDE ( [Refunds], [Revenue] )
+Revenue After Returns = [Revenue] - [Refunds]
+
+// [Time intelligence]  (Calendar is marked as the date table)
+Revenue LY = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Calendar'[date] ) )
+Revenue YoY % = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+Revenue YTD = TOTALYTD ( [Revenue], 'Calendar'[date] )
+Gross Margin % LY = CALCULATE ( [Gross Margin %], SAMEPERIODLASTYEAR ( 'Calendar'[date] ) )
+Gross Margin % Change = [Gross Margin %] - [Gross Margin % LY]
+
+// [Customers]
+New Customers =
+    // customers whose first completed order falls in the selected dates
+    CALCULATE (
+        COUNTROWS ( Customer ),
+        TREATAS ( VALUES ( 'Calendar'[date] ), Customer[first_order_date] )
+    )
+Revenue per Customer = DIVIDE ( [Revenue], [Customers] )
+
+// [Ranking]
+Product Revenue Rank =
+    IF (
+        ISINSCOPE ( Product[product_name] ),
+        RANKX ( ALLSELECTED ( Product[product_name] ), [Revenue] )
+    )
