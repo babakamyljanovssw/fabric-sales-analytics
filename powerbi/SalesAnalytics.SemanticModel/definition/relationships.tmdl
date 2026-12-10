@@ -1,0 +1,31 @@
+relationship Sales_Calendar
+	fromColumn: Sales.date_key
+	toColumn: Calendar.date_key
+
+relationship Sales_Product
+	fromColumn: Sales.product_key
+	toColumn: Product.product_key
+
+relationship Sales_Customer
+	fromColumn: Sales.customer_key
+	toColumn: Customer.customer_key
+
+relationship Sales_Channel
+	fromColumn: Sales.channel_key
+	toColumn: Channel.channel_key
+
+relationship Returns_Calendar
+	fromColumn: Returns.date_key
+	toColumn: Calendar.date_key
+
+relationship Returns_Product
+	fromColumn: Returns.product_key
+	toColumn: Product.product_key
+
+relationship Returns_Customer
+	fromColumn: Returns.customer_key
+	toColumn: Customer.customer_key
+
+relationship Returns_Channel
+	fromColumn: Returns.channel_key
+	toColumn: Channel.channel_key

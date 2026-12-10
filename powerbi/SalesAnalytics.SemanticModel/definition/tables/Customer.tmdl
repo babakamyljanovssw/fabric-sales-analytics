@@ -1,0 +1,49 @@
+table Customer
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_id
+		dataType: string
+		sourceColumn: customer_id
+
+	column country
+		dataType: string
+		sourceColumn: country
+
+	column region
+		dataType: string
+		sourceColumn: region
+
+	column segment
+		dataType: string
+		sourceColumn: segment
+
+	column signup_date
+		dataType: dateTime
+		formatString: Short Date
+		sourceColumn: signup_date
+
+	column first_order_date
+		dataType: dateTime
+		formatString: Short Date
+		sourceColumn: first_order_date
+
+	column cohort_year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: cohort_year
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Customer", Kind = "Table"]}[Data],
+				    Dates = Table.TransformColumns(Data, {{"signup_date", each Date.From(_), type date}, {"first_order_date", each Date.From(_), type date}}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"customer_key", Int64.Type}, {"customer_id", type text}, {"country", type text}, {"region", type text}, {"segment", type text}, {"cohort_year", Int64.Type}})
+				in
+				    Typed

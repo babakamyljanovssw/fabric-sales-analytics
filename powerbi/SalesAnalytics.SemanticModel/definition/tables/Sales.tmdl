@@ -1,0 +1,172 @@
+table Sales
+
+	measure Revenue = SUM ( Sales[net_revenue] )
+		formatString: \$#,0
+		displayFolder: Sales
+
+	measure 'Gross Sales' = SUM ( Sales[gross_amount] )
+		formatString: \$#,0
+		displayFolder: Sales
+
+	measure Discounts = SUM ( Sales[discount_amount] )
+		formatString: \$#,0
+		displayFolder: Sales
+
+	measure 'Discount %' = DIVIDE ( [Discounts], [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: Sales
+
+	measure Orders = DISTINCTCOUNT ( Sales[order_id] )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure Units = SUM ( Sales[qty] )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure 'Avg Order Value' = DIVIDE ( [Revenue], [Orders] )
+		formatString: \$#,0.00
+		displayFolder: Sales
+
+	measure Customers = DISTINCTCOUNT ( Sales[customer_key] )
+		formatString: #,0
+		displayFolder: Customers
+
+	measure 'Revenue per Customer' = DIVIDE ( [Revenue], [Customers] )
+		formatString: \$#,0.00
+		displayFolder: Customers
+
+	measure 'New Customers' = CALCULATE ( COUNTROWS ( Customer ), TREATAS ( VALUES ( 'Calendar'[date] ), Customer[first_order_date] ) )
+		formatString: #,0
+		displayFolder: Customers
+
+	measure 'Total COGS' = SUM ( Sales[cogs] )
+		formatString: \$#,0
+		displayFolder: Profit
+
+	measure 'Gross Margin' = SUM ( Sales[gross_margin] )
+		formatString: \$#,0
+		displayFolder: Profit
+
+	measure 'Gross Margin %' = DIVIDE ( [Gross Margin], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Profit
+
+	measure Refunds = SUM ( Returns[refund_amount] )
+		formatString: \$#,0
+		displayFolder: Returns
+
+	measure 'Return Rate %' = DIVIDE ( [Refunds], [Revenue] )
+		formatString: 0.0%
+		displayFolder: Returns
+
+	measure 'Revenue After Returns' = [Revenue] - [Refunds]
+		formatString: \$#,0
+		displayFolder: Returns
+
+	measure 'Revenue LY' = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Calendar'[date] ) )
+		formatString: \$#,0
+		displayFolder: Time intelligence
+
+	measure 'Revenue YoY %' = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time intelligence
+
+	measure 'Revenue YTD' = TOTALYTD ( [Revenue], 'Calendar'[date] )
+		formatString: \$#,0
+		displayFolder: Time intelligence
+
+	measure 'Gross Margin % LY' = CALCULATE ( [Gross Margin %], SAMEPERIODLASTYEAR ( 'Calendar'[date] ) )
+		formatString: 0.0%
+		displayFolder: Time intelligence
+
+	measure 'Product Revenue Rank' = IF ( ISINSCOPE ( Product[product_name] ), RANKX ( ALLSELECTED ( Product[product_name] ), [Revenue] ) )
+		formatString: 0
+		displayFolder: Ranking
+
+	column order_id
+		dataType: string
+		sourceColumn: order_id
+
+	column line_no
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: line_no
+
+	column order_date
+		dataType: dateTime
+		formatString: Short Date
+		sourceColumn: order_date
+
+	column date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column channel_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	column store_code
+		dataType: string
+		sourceColumn: store_code
+
+	column qty
+		dataType: int64
+		sourceColumn: qty
+
+	column gross_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: gross_amount
+
+	column discount_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: discount_amount
+
+	column net_revenue
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: net_revenue
+
+	column cogs
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: cogs
+
+	column gross_margin
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: gross_margin
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Sales", Kind = "Table"]}[Data],
+				    Dates = Table.TransformColumns(Data, {{"order_date", each Date.From(_), type date}}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"order_id", type text}, {"line_no", Int64.Type}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"product_key", Int64.Type}, {"channel_key", Int64.Type}, {"store_code", type text}, {"qty", Int64.Type}, {"gross_amount", Currency.Type}, {"discount_amount", Currency.Type}, {"net_revenue", Currency.Type}, {"cogs", Currency.Type}, {"gross_margin", Currency.Type}})
+				in
+				    Typed

@@ -1,0 +1,59 @@
+table Returns
+
+	column order_id
+		dataType: string
+		sourceColumn: order_id
+
+	column return_date
+		dataType: dateTime
+		formatString: Short Date
+		sourceColumn: return_date
+
+	column date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column channel_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	column qty
+		dataType: int64
+		sourceColumn: qty
+
+	column reason
+		dataType: string
+		sourceColumn: reason
+
+	column refund_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: refund_amount
+
+	partition Returns = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Returns", Kind = "Table"]}[Data],
+				    Dates = Table.TransformColumns(Data, {{"return_date", each Date.From(_), type date}}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"order_id", type text}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"product_key", Int64.Type}, {"channel_key", Int64.Type}, {"qty", Int64.Type}, {"reason", type text}, {"refund_amount", Currency.Type}})
+				in
+				    Typed

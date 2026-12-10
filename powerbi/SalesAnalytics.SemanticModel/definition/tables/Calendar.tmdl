@@ -1,0 +1,62 @@
+table Calendar
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column date
+		dataType: dateTime
+		formatString: Short Date
+		isKey
+		sourceColumn: date
+
+	column year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: string
+		sourceColumn: quarter
+
+	column month_number
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column month_name
+		dataType: string
+		sortByColumn: month_number
+		sourceColumn: month_name
+
+	column year_month
+		dataType: string
+		sourceColumn: year_month
+
+	column weekday_number
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: weekday_number
+
+	column weekday_name
+		dataType: string
+		sortByColumn: weekday_number
+		sourceColumn: weekday_name
+
+	column is_weekend
+		dataType: boolean
+		sourceColumn: is_weekend
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Calendar", Kind = "Table"]}[Data],
+				    Dates = Table.TransformColumns(Data, {{"date", each Date.From(_), type date}}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"date_key", Int64.Type}, {"year", Int64.Type}, {"quarter", type text}, {"month_number", Int64.Type}, {"month_name", type text}, {"year_month", type text}, {"weekday_number", Int64.Type}, {"weekday_name", type text}, {"is_weekend", type logical}})
+				in
+				    Typed

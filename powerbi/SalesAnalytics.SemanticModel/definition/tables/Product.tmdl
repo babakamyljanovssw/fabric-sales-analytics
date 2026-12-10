@@ -1,0 +1,59 @@
+table Product
+
+	column product_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column sku
+		dataType: string
+		sourceColumn: sku
+
+	column product_name
+		dataType: string
+		sourceColumn: product_name
+
+	column category
+		dataType: string
+		sourceColumn: category
+
+	column subcategory
+		dataType: string
+		sourceColumn: subcategory
+
+	column price_band
+		dataType: string
+		sourceColumn: price_band
+
+	column list_price
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: list_price
+
+	column unit_cost
+		dataType: decimal
+		formatString: \$#,0.00
+		summarizeBy: sum
+		sourceColumn: unit_cost
+
+	column launch_date
+		dataType: dateTime
+		formatString: Short Date
+		sourceColumn: launch_date
+
+	column is_new_2025
+		dataType: boolean
+		sourceColumn: is_new_2025
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Product", Kind = "Table"]}[Data],
+				    Dates = Table.TransformColumns(Data, {{"launch_date", each Date.From(_), type date}}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"product_key", Int64.Type}, {"sku", type text}, {"product_name", type text}, {"category", type text}, {"subcategory", type text}, {"price_band", type text}, {"list_price", Currency.Type}, {"unit_cost", Currency.Type}, {"is_new_2025", type logical}})
+				in
+				    Typed

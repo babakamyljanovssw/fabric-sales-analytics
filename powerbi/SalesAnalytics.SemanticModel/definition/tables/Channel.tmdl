@@ -1,0 +1,25 @@
+table Channel
+
+	column channel_key
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	column channel
+		dataType: string
+		sourceColumn: channel
+
+	column channel_type
+		dataType: string
+		sourceColumn: channel_type
+
+	partition Channel = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(Web.Contents("https://raw.githubusercontent.com/babakamyljanovssw/fabric-sales-analytics/main/powerbi/sales_analytics_gold.xlsx"), null, true),
+				    Data = Source{[Item = "Channel", Kind = "Table"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"channel_key", Int64.Type}, {"channel", type text}, {"channel_type", type text}})
+				in
+				    Typed

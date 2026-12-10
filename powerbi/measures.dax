@@ -1,7 +1,7 @@
 // Semantic model measures (display folder in brackets).
 // Model: Sales and Returns facts; Calendar, Product, Customer, Channel dimensions.
 // Relationships (all many-to-one, single direction):
-//   Sales[date_key]     -> Calendar[date_key]     Returns[date_key]     -> Calendar[date_key]
+//   Sales[date_key]     -> Calendar[date_key]     Returns[date_key]     -> Calendar[date_key]   (Calendar marked as date table on [date])
 //   Sales[product_key]  -> Product[product_key]   Returns[product_key]  -> Product[product_key]
 //   Sales[customer_key] -> Customer[customer_key] Returns[customer_key] -> Customer[customer_key]
 //   Sales[channel_key]  -> Channel[channel_key]   Returns[channel_key]  -> Channel[channel_key]
@@ -17,7 +17,7 @@ Avg Order Value = DIVIDE ( [Revenue], [Orders] )
 Customers = DISTINCTCOUNT ( Sales[customer_key] )
 
 // [Profit]
-COGS = SUM ( Sales[cogs] )
+Total COGS = SUM ( Sales[cogs] )  // 'COGS' would clash with the cogs column
 Gross Margin = SUM ( Sales[gross_margin] )
 Gross Margin % = DIVIDE ( [Gross Margin], [Revenue] )
 
